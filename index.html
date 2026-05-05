@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prototipo Ciberseguridad IPO</title>
+    <style>
+        /* --- ESTILOS GLOBALES --- */
+        :root {
+            --bg-color-main: #f0f4f8;
+            --bg-color-dark: #1e293b;
+            --panel-bg: #ffffff;
+            --primary-color: #3b82f6;
+            --text-main: #334155;
+            --border-radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color-dark);
+            color: var(--text-main);
+            overflow: hidden; /* Evitar scroll general en la app */
+        }
+
+        .view {
+            display: none; /* Oculto por defecto */
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        /* --- BASE 1: BLOCK (Login, Register, Preguntas) --- */
+        .base1 {
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); /* Fondo tematizado */
+        }
+
+        .block-container {
+            background-color: var(--panel-bg);
+            padding: 2.5rem;
+            border-radius: var(--border-radius);
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        .block-container h2 {
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 1rem;
+            transition: background 0.3s;
+        }
+
+        .btn:hover { background-color: #2563eb; }
+
+        .links {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .links a { color: var(--primary-color); text-decoration: none; cursor: pointer; }
+
+        /* Estilos específicos para la vista de Pregunta (Block) */
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            font-weight: 600;
+        }
+
+        .answers-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .answer-btn {
+            padding: 15px;
+            border: 2px solid #cbd5e1;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .answer-btn:hover { border-color: var(--primary-color); background: #eff6ff; }
+
+        /* --- BASE 2: PANELS (Main Hub) --- */
+        .base2 {
+            background-color: var(--bg-color-main);
+            flex-direction: row;
+        }
+
+        .panel {
+            width: 280px;
+            background-color: var(--panel-bg);
+            height: 100%;
+            box-shadow: 0 0 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        /* Panel Izquierdo: Misiones */
+        .panel-left { padding: 1.5rem; border-right: 1px solid #e2e8f0; overflow-y: auto;}
+        
+        .mission-section { margin-bottom: 2rem; }
+        .mission-section h3 { margin-bottom: 1rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
+        
+        .mission-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.8rem;
+            font-size: 0.95rem;
+        }
+        .mission-item input[type="checkbox"] { margin-right: 10px; transform: scale(1.2); }
+
+        /* Centro: Mapa de Navegación */
+        .map-area {
+            flex-grow: 1;
+            position: relative;
+            background: #e0e7ff url('data:image/svg+xml;utf8,<svg width="20" height="20" xmlns="http://www.w3.org/2000/svg"><circle cx="2" cy="2" r="1" fill="%23cbd5e1"/></svg>'); /* Patrón de cuadrícula simulando el papel */
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Camino del mapa simulado */
+        .path-line {
+            position: absolute;
+            width: 80%;
+            height: 200px;
+            border-bottom: 4px dashed #94a3b8;
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+
+        .map-node {
+            position: absolute;
+            text-align: center;
+            cursor: pointer;
+            z-index: 2;
+            transition: transform 0.2s;
+        }
+
+        .map-node:hover { transform: scale(1.1); }
+        
+        .node-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--panel-bg);
+            border: 4px solid var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 0.5rem auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .node-label { font-weight: bold; background: rgba(255,255,255,0.8); padding: 2px 8px; border-radius: 4px; }
+
+        /* Posicionamiento hardcodeado para simular el mapa conceptual */
+        #node1 { left: 10%; top: 60%; } /* Hacker Room */
+        #node2 { left: 35%; top: 30%; } /* Security Tower */
+        #node3 { left: 60%; top: 70%; } /* Phishing Port */
+        #node4 { left: 80%; top: 40%; } /* Fake News Bookstore */
+
+        /* Panel Derecho: Perfil y Leaderboard */
+        .panel-right { padding: 1.5rem; border-left: 1px solid #e2e8f0; overflow-y: auto;}
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .avatar { width: 50px; height: 50px; background: #cbd5e1; border-radius: 50%; margin-right: 15px; }
+        
+        .inventory { display: flex; gap: 10px; margin-bottom: 2rem; }
+        .gem { width: 30px; height: 30px; background: #fde047; border-radius: 4px; border: 2px solid #eab308; }
+        
+        .leaderboard-list { list-style: none; }
+        .leaderboard-list li {
+            padding: 10px;
+            background: #f8fafc;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+        }
+        .leaderboard-list li .rank { font-weight: bold; margin-right: 10px; color: var(--primary-color); }
+
+    </style>
+</head>
+<body>
+
+    <div id="view-login" class="view base1 active">
+        <div class="block-container">
+            <h2>Log in with email</h2>
+            <div class="input-group">
+                <input type="email" placeholder="Email">
+            </div>
+            <div class="input-group">
+                <input type="password" placeholder="Password">
+            </div>
+            <button class="btn" onclick="navigateTo('view-hub')">Enter</button>
+            <div class="links">
+                <a onclick="navigateTo('view-register')">Register</a>
+                <a href="#">Forgot password</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-register" class="view base1">
+        <div class="block-container">
+            <h2>Register</h2>
+            <div class="input-group">
+                <input type="email" placeholder="Email">
+            </div>
+            <div class="input-group">
+                <input type="password" placeholder="Password">
+            </div>
+            <div class="input-group">
+                <input type="password" placeholder="Repeat Password">
+            </div>
+            <button class="btn" onclick="navigateTo('view-login')">Create</button>
+            <div class="links">
+                <a onclick="navigateTo('view-login')">Back to Login</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-hub" class="view base2">
+        <div class="panel panel-left">
+            <div class="mission-section">
+                <h3>Daily</h3>
+                <label class="mission-item"><input type="checkbox" checked> Iniciar sesión hoy</label>
+                <label class="mission-item"><input type="checkbox"> Completar 1 nivel</label>
+                <label class="mission-item"><input type="checkbox"> Revisar correos falsos</label>
+            </div>
+            <div class="mission-section">
+                <h3>Weekly</h3>
+                <label class="mission-item"><input type="checkbox" checked> Jugar 5 días seguidos</label>
+                <label class="mission-item"><input type="checkbox"> Alcanzar torre de seguridad</label>
+                <label class="mission-item"><input type="checkbox"> Superar test de Phishing</label>
+                <label class="mission-item"><input type="checkbox"> Superar test de Fake News</label>
+            </div>
+        </div>
+
+        <div class="map-area">
+            <div class="path-line"></div>
+            
+            <div class="map-node" id="node1" onclick="navigateTo('view-question')">
+                <div class="node-icon">💻</div>
+                <div class="node-label">Hacker Room</div>
+            </div>
+            <div class="map-node" id="node2" onclick="navigateTo('view-question')">
+                <div class="node-icon">🏰</div>
+                <div class="node-label">Security Tower</div>
+            </div>
+            <div class="map-node" id="node3" onclick="navigateTo('view-question')">
+                <div class="node-icon">⛺</div>
+                <div class="node-label">Phishing Port</div>
+            </div>
+            <div class="map-node" id="node4" onclick="navigateTo('view-question')">
+                <div class="node-icon">📚</div>
+                <div class="node-label">Fake News Bookstore</div>
+            </div>
+        </div>
+
+        <div class="panel panel-right">
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <h2>User_99</h2>
+            </div>
+            
+            <h3>Inventario</h3>
+            <div class="inventory">
+                <div class="gem"></div>
+                <div class="gem" style="border-radius: 50%; background: #38bdf8; border-color: #0ea5e9;"></div>
+                <div class="gem" style="clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); background: #a855f7; border: none;"></div>
+            </div>
+
+            <h3>Leaderboard</h3>
+            <ul class="leaderboard-list">
+                <li><span class="rank">1</span> PlayerOne</li>
+                <li><span class="rank">2</span> CyberNinja</li>
+                <li><span class="rank">3</span> User_99</li>
+                <li><span class="rank">4</span> SecMaster</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="view-question" class="view base1">
+        <div class="block-container" style="max-width: 600px;">
+            <h2>Question 1:</h2>
+            <div class="question-text">
+                ¿Cuál de las siguientes acciones es más recomendable al recibir un correo con un enlace sospechoso de un remitente desconocido?
+            </div>
+            <div class="answers-grid">
+                <button class="answer-btn" onclick="alert('Respuesta Incorrecta'); navigateTo('view-hub')">A) Hacer clic para verificar</button>
+                <button class="answer-btn" onclick="alert('Respuesta Incorrecta'); navigateTo('view-hub')">B) Reenviarlo a amigos</button>
+                <button class="answer-btn" onclick="alert('¡Correcto!'); navigateTo('view-hub')">C) Eliminar y reportar</button>
+                <button class="answer-btn" onclick="alert('Respuesta Incorrecta'); navigateTo('view-hub')">D) Responder pidiendo datos</button>
+            </div>
+            <button class="btn" style="background: #64748b; margin-top: 2rem;" onclick="navigateTo('view-hub')">Volver al Mapa</button>
+        </div>
+    </div>
+
+    <script>
+        function navigateTo(viewId) {
+            // Ocultar todas las vistas
+            const views = document.querySelectorAll('.view');
+            views.forEach(view => {
+                view.classList.remove('active');
+            });
+            
+            // Mostrar la vista seleccionada
+            const targetView = document.getElementById(viewId);
+            if(targetView) {
+                targetView.classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>
